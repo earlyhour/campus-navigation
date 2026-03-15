@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B栋三层平面图 · 当前位置标注</title>
+    <link rel="stylesheet" href="楼层.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>B栋三层平面图</h1>
+            <span class="badge">当前位置标注</span>
+        </div>
+        
+        <!-- 图片容器（使用占位图，实际使用时替换为你的图片URL） -->
+        <div class="image-container" id="mapContainer" style="position: relative;">
+            
+            <img src="三楼.png" alt="B栋三层平面图" class="floor-image">
+            
+           <!-- 目标标记框（从子页面传来的房间） -->
+           <div class="target-marker" id="targetMarker" style="left: 50%; top: 50%; display: none;">
+            <span class="marker-text" id="markerText">B127</span>
+           </div>
+            
+            <!-- 标注点：214左手边通道处 -->
+            <div class="marker" style="left: 62.5%; top: 87%;">
+                <div class="marker-label">⬆️ </div>
+            </div>
+        </div>
+        
+        <!-- 位置信息 -->
+        <div class="info-card">
+            <div class="info-title">📍 当前位置：楼梯口处</div>
+            <div class="info-desc">
+                您位于 <span class="info-highlight">B栋三层</span>，<strong>楼梯口处</strong>。从这里可以：
+                <ul style="margin-top: 0.8rem; margin-left: 1.2rem; line-height: 1.8;">
+                    <li>➡️ 向东西前往教室 <strong>326，321，320，318，316，315，314，312，311，308，307，306，303，301</strong></li>
+                    <li>⬆️ 向北前往433，434，437，443，442</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 目标房间状态显示（新增） -->
+        <div id="roomStatus" style="margin: 1rem 0; padding: 1rem; background: #e3f2fd; border-radius: 8px; font-weight: 500;">
+            正在加载...
+        </div>
+
+        <!-- 图例 -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot current"></span>
+                <span>您当前的位置（楼梯口处）</span>
+            </div>
+            <div class="legend-item">
+                <span>🪜</span>
+                <span>楼梯/安全通道</span>
+            </div>
+            <div class="legend-item">
+                <span>🚪</span>
+                <span>出入口</span>
+            </div>
+            <div class="legend-item">
+                <span>🚻</span>
+                <span>卫生间</span>
+            </div>
+        </div>
+        
+        
+        
+        <div class="note">
+            ⚡ 红点标注为您当前所在位置：楼梯口处
+        </div>
+    </div>
+    <button id="gotoFloorBtn" class="floor-button" style="display: none;">已到达楼梯口处，请去往X楼</button>
+    <script>
+
+document.addEventListener('DOMContentLoaded', function() {
+            // 获取URL中的房间号参数
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetRoom = urlParams.get('room');
+            
+            const targetMarker = document.getElementById('targetMarker');
+            const markerText = document.getElementById('markerText');
+            const roomStatus = document.getElementById('roomStatus');
+            const debugInfo = document.getElementById('debugInfo');
+            
+            // ===== 房间位置配置表 =====
+            const roomPositions = {
+                // 一楼房间
+                'B301': { left: '93%', top: '87%' },
+                'B303': { left: '87%', top: '87%' },
+                'B306': { left: '82%', top: '87%' },
+                'B307': { left: '76.5%', top: '87%' },
+                'B308': { left: '71%', top: '87%' },
+                'B311': { left: '65.5%', top: '87%' },
+                'B312': { left: '59%', top: '87%' },
+                'B314': { left: '53.5%', top: '87%' },
+                'B315': { left: '47%', top: '87%' },
+                'B316': { left: '41.5%', top: '87%' },
+                'B318': { left: '36%', top: '87%' },
+                'B320': { left: '24.5%', top: '87%' },
+                'B321': { left: '18.5%', top: '87%' },
+                'B324': { left: '13.5%', top: '87%' },
+                'B325': { left: '10.5%', top: '87%' },
+                'B442': { left: '69%', top: '45.5%' },
+                'B443': { left: '60.5%', top: '45.5%' },
+                'B437': { left: '51%', top: '45.5%' },
+                'B434': { left: '42%', top: '45.5%' },
+                'B433': { left: '34%', top: '45.5%' },
+            };
+            
+            // 调试信息
+            let debugMsg = `收到参数: room=${targetRoom}<br>`;
+            debugMsg += `当前URL: ${window.location.href}<br>`;
+            
+            if (!targetMarker || !markerText || !roomStatus) {
+                debugMsg += '错误: 页面元素未找到';
+                debugInfo.innerHTML = debugMsg;
+                return;
+            }
+            
+            // 如果没有房间号参数，隐藏标记框
+            if (!targetRoom) {
+                targetMarker.style.display = 'none';
+                roomStatus.innerHTML = '❌ 未收到房间号，请从主页选择房间';
+                debugMsg += '状态: 无房间号参数，隐藏标记框';
+                debugInfo.innerHTML = debugMsg;
+                return;
+            }
+            
+            // 显示标记框
+            targetMarker.style.display = 'flex';
+            markerText.textContent = targetRoom;
+            
+            // ===== 关键修复：设置标记框位置 =====
+            if (roomPositions[targetRoom]) {
+                const pos = roomPositions[targetRoom];
+                targetMarker.style.left = pos.left;
+                targetMarker.style.top = pos.top;
+                roomStatus.innerHTML = `✅ 当前目标：<strong>${targetRoom}</strong> 位置 (${pos.left}, ${pos.top})`;
+                debugMsg += `已定位: ${targetRoom} → left:${pos.left}, top:${pos.top}`;
+            } else {
+                // 如果房间不在配置表中，放在默认位置
+                targetMarker.style.left = '50%';
+                targetMarker.style.top = '50%';
+                roomStatus.innerHTML = `⚠️ <strong>${targetRoom}</strong> 未配置位置，已放在中心`;
+                debugMsg += `未找到配置，使用默认中心位置`;
+            }
+            
+            debugInfo.innerHTML = debugMsg;
+        });
+
+       
+    </script>
+</body>
+</html>

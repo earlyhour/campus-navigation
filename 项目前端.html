@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>校园导航</title>
+    <link rel="stylesheet" href="主页面.css">J
+</head>
+<body>
+    <div class="welcome-card">
+        <!-- 极简渐变顶条 -->
+        <div class="header-accent"></div>
+
+        <div class="content">
+            <!-- 标题区域 宿舍·B楼 明确 -->
+            <div class="title-section">
+                <h1>校园导航</h1>
+                <div class="subhead">
+                    输入宿舍楼号 + B楼门票号
+                    <span>beta</span>
+                </div>
+                <!-- 静谧提示线 -->
+                <div style="margin-top: 0.8rem; font-size:0.85rem; color:#8f9fb1; border-left: 3px solid #bacee5; padding-left: 0.8rem;">
+                    楼间路径 · 实时指引
+                </div>
+            </div>
+
+            <!-- 两个核心导航模块：宿舍楼 / B楼门牌号 -->
+            <div class="nav-grid">
+                <!-- 宿舍楼卡片 -->
+                <div class="nav-item">
+                    <div class="item-header">
+                        <span class="icon">🏢</span>
+                        <h2>宿舍楼 </h2>
+                    </div>
+                    <div class="input-group">
+                        <input id="startInput"  type="text" placeholder="例: 15栋" aria-label="宿舍楼号">
+                        <button aria-label="定位宿舍">定位</button>
+                    </div>
+                </div>
+
+                <!-- B楼门票卡片 -->
+                <div class="nav-item">
+                    <div class="item-header">
+                        <span class="icon">🎫</span>
+                        <h2>B楼门牌</h2>
+                    </div>
+                    <div class="input-group">
+                        <input id="endInput" type="text" placeholder="例: B127" aria-label="B楼门票号">
+                        <button aria-label="验证门票">核验</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 一键开始导航 (主要召唤按钮) 同时呼应前端进入页面的导航功能 -->
+            <div class="global-action" >
+                <span class="info-note">
+                    <span style="font-weight: 500;">📍 楼间路线</span>  · 即时生成
+                </span>
+                <button class="start-button" id="startNavBtn">→ 开始导航</button>
+                <button class="start-button" id="exitNavBtn">退出</button>
+            </div>
+
+            <!-- 极简装饰文字，描述功能 -->
+            <div class="footer-note">
+                ⚡ 输入宿舍 & B楼门牌 · 即可穿梭校园
+            </div>
+        </div>
+    </div>
+    
+
+    <script>
+      document.getElementById('exitNavBtn')?.addEventListener('click', function() {
+      if (confirm('退出导航？')) {
+          // 清空输入
+          document.getElementById('startInput').value = '';
+          window.close();
+          }
+      });
+      document.getElementById('startNavBtn').addEventListener('click', function() {
+        let room =  document.getElementById('startInput').value.trim();
+        const end=document.getElementById('endInput').value.trim();
+
+        
+
+        if (!room) {
+          alert('请输入起点位置');
+          return;
+        }
+        if (!end) {
+          alert('请输入门牌号');
+          return;
+        }
+        const roomPattern = /^B\d{3}$/;  // 正则表达式：B开头，后面3个数字
+    
+        if (!roomPattern.test(end)) {
+            alert('请输入正确的房间号格式：B后面加三个数字（例如：B127、B214）');
+            return;
+        }
+        
+
+        room="西安电子科技大学南校区"+room
+        // 终点固定为西电南校区B楼
+        const destination = '西安电子科技大学南校区B楼';
+        
+        // 百度地图网页版导航URL
+        // mode=walking 步行, region=全国 指定搜索区域
+        const url = `https://api.map.baidu.com/direction?origin=${encodeURIComponent(room)}&destination=${encodeURIComponent(destination)}&mode=walking&region=西安&output=html&src=webapp`;
+        
+        // 打开新窗口导航
+        window.open(url, '_blank');
+        window.location.href = `子页面.html?room=${encodeURIComponent(end)}`;
+        //window.location.href = '子页面.html';
+      });
+      </script>
+</body>
+</html>

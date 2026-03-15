@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B栋一层平面图 · 当前位置标注</title>
+    <link rel="stylesheet" href="楼层.css">
+    
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>B栋一层平面图</h1>
+            <span class="badge">当前位置标注</span>
+        </div>
+        
+        <!-- 图片容器 -->
+        <div class="image-container" id="mapContainer" style="position: relative;">
+            <img src="一楼.png" alt="B栋一层平面图" class="floor-image" style="width:100%; display:block;">
+            
+            <!-- 目标标记框（从子页面传来的房间） -->
+            <div class="target-marker" id="targetMarker" style="left: 50%; top: 50%; display: none;">
+                <span class="marker-text" id="markerText">B127</span>
+            </div>
+            
+            <!-- 当前所在位置标记（214左手边通道） -->
+            <div class="marker" style="left: 55%; top: 90%;">
+                <div class="marker-label">⬆️ </div>
+            </div>
+        </div>
+        
+        <!-- 位置信息 -->
+        <div class="info-card">
+            <div class="info-title">📍 当前位置：214左手边通道</div>
+            <div class="info-desc">
+                您位于 <span class="info-highlight">B栋一层</span>，<strong>214房间左手边的通道处</strong>。从这里可以：
+                <ul style="margin-top: 0.8rem; margin-left: 1.2rem; line-height: 1.8;">
+                    <li>➡️ 向东前往教室 <strong>101、105、106、107</strong></li>
+                    <li>⬅️ 向西前往楼梯间</li>
+                    <li>⬆️ 向北前往A,C楼</li>
+                    <li>⬇️ 向南离开B楼</li>
+                    <li>🪜 附近有楼梯可通往二楼 <strong>214</strong></li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 目标房间状态显示（新增） -->
+        <div id="roomStatus" style="margin: 1rem 0; padding: 1rem; background: #e3f2fd; border-radius: 8px; font-weight: 500;">
+            正在加载...
+        </div>
+        
+        <!-- 调试信息（可以删除） -->
+        <div class="debug-info" id="debugInfo"></div>
+        
+        <!-- 图例 -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot current"></span>
+                <span>您当前的位置（214左手边通道）</span>
+            </div>
+            <div class="legend-item">
+                <span style="display:inline-block; width:16px; height:16px; background:#ff5252; border-radius:4px;"></span>
+                <span>目标房间标记框</span>
+            </div>
+        </div>
+        
+        <!-- 房间列表 -->
+        <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; padding: 1rem; background: #f8fafd; border-radius: 16px;">
+            <div style="font-weight: 600; color: #1e2f40;">本层房间：</div>
+            <span style="background: #d9e8f5; padding: 0.3rem 1rem; border-radius: 30px;">101</span>
+            <span style="background: #d9e8f5; padding: 0.3rem 1rem; border-radius: 30px;">105</span>
+            <span style="background: #d9e8f5; padding: 0.3rem 1rem; border-radius: 30px;">106</span>
+            <span style="background: #d9e8f5; padding: 0.3rem 1rem; border-radius: 30px;">107</span>
+            <span style="background: #e1d5e7; padding: 0.3rem 1rem; border-radius: 30px;">214（二楼）</span>
+        </div>
+        
+        <div class="note">
+            ⚡ 红点标注为您当前所在位置：214左手边通道；红色框为目标房间
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取URL中的房间号参数
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetRoom = urlParams.get('room');
+            
+            const targetMarker = document.getElementById('targetMarker');
+            const markerText = document.getElementById('markerText');
+            const roomStatus = document.getElementById('roomStatus');
+            const debugInfo = document.getElementById('debugInfo');
+            
+            // ===== 房间位置配置表 =====
+            const roomPositions = {
+                // 一楼房间
+                'B101': { left: '93%', top: '87%' },
+                'B105': { left: '81%', top: '88%' },
+                'B106': { left: '76%', top: '88%' },
+                'B107': { left: '70%', top: '88%' },
+                'B214': { left: '58%', top: '96%' }
+            };
+            
+            // 调试信息
+            let debugMsg = `收到参数: room=${targetRoom}<br>`;
+            debugMsg += `当前URL: ${window.location.href}<br>`;
+            
+            if (!targetMarker || !markerText || !roomStatus) {
+                debugMsg += '错误: 页面元素未找到';
+                debugInfo.innerHTML = debugMsg;
+                return;
+            }
+            
+            // 如果没有房间号参数，隐藏标记框
+            if (!targetRoom) {
+                targetMarker.style.display = 'none';
+                roomStatus.innerHTML = '❌ 未收到房间号，请从主页选择房间';
+                debugMsg += '状态: 无房间号参数，隐藏标记框';
+                debugInfo.innerHTML = debugMsg;
+                return;
+            }
+            
+            // 显示标记框
+            targetMarker.style.display = 'flex';
+            markerText.textContent = targetRoom;
+            
+            // ===== 关键修复：设置标记框位置 =====
+            if (roomPositions[targetRoom]) {
+                const pos = roomPositions[targetRoom];
+                targetMarker.style.left = pos.left;
+                targetMarker.style.top = pos.top;
+                roomStatus.innerHTML = `✅ 当前目标：<strong>${targetRoom}</strong> 位置 (${pos.left}, ${pos.top})`;
+                debugMsg += `已定位: ${targetRoom} → left:${pos.left}, top:${pos.top}`;
+            } else {
+                // 如果房间不在配置表中，放在默认位置
+                targetMarker.style.left = '50%';
+                targetMarker.style.top = '50%';
+                roomStatus.innerHTML = `⚠️ <strong>${targetRoom}</strong> 未配置位置，已放在中心`;
+                debugMsg += `未找到配置，使用默认中心位置`;
+            }
+            
+            debugInfo.innerHTML = debugMsg;
+        });
+
+        
+    </script>
+</body>
+</html>

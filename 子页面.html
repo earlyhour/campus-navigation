@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B楼导航 · 校园导航</title>
+    <link rel="stylesheet" href="子页面.css">
+</head>
+<body>
+    <div class="card">
+        <div class="title">B楼导航</div>
+        
+        <!-- 显示从主页面传来的终点（B楼门牌号） -->
+        <div class="destination-box">
+            <div class="dest-label">目标房间</div>
+            <div class="dest-room" id="targetRoom">加载中...</div>
+        </div>
+        
+        <!-- 开始B楼内导航按钮 -->
+        <button class="nav-btn" id="indoorNavBtn">
+            <span>🏢</span> 开始B楼内导航
+        </button>
+        
+        <!-- 返回链接 -->
+        <div class="back-link" onclick="history.back()" id="back">← 返回修改</div>
+    </div>
+
+    <script>
+        // 从URL参数获取主页面传递的房间号
+        function getRoomFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('room');  // 获取room参数
+        }
+
+        // 页面加载时显示从主页面传来的房间号
+        window.addEventListener('load', function() {
+            const room = getRoomFromUrl();
+            
+            if (room) {
+                // 如果收到了房间号，显示它
+                document.getElementById('targetRoom').textContent = room;
+            } else {
+                // 如果没有收到参数，显示默认值并提示
+                document.getElementById('targetRoom').textContent = 'B127';
+                console.log('未收到房间号参数，使用默认值');
+            }
+        });
+
+        // B楼内导航按钮点击事件
+        document.getElementById('indoorNavBtn').addEventListener('click', function() {
+            const room = document.getElementById('targetRoom').textContent;
+            
+            const floorNumber = room.charAt(1);  // 获取B后面的第一位数字
+    
+            // 根据楼层跳转到不同页面
+            if (floorNumber === '1') {
+                // 跳转到一楼平面图
+                window.location.href = `一楼.html?room=${encodeURIComponent(room)}`;
+            } else if(floorNumber==='2'){
+                window.location.href = `二楼.html?room=${encodeURIComponent(room)}`;
+            }
+            else {
+                // 跳转到二楼平面图
+                window.location.href = `二楼.html?room=${encodeURIComponent(room)}&targetFloor=${floorNumber}`;
+            }
+        });
+
+        document.getElementById('back').addEventListener('click', function() {
+            window.location.href = `项目前端.html`;
+        });
+    </script>
+</body>
+</html>

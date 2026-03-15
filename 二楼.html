@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B栋二层平面图 · 当前位置标注</title>
+    <link rel="stylesheet" href="楼层.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>B栋二层平面图</h1>
+            <span class="badge">当前位置标注</span>
+        </div>
+        
+        <!-- 图片容器 -->
+        <div class="image-container" id="mapContainer" style="position: relative;">
+            <img src="二楼.png" alt="B栋二层平面图" class="floor-image" style="width:100%; display:block;">
+            
+            <!-- 目标标记框（从子页面传来的房间） -->
+            <div class="target-marker" id="targetMarker" style="left: 50%; top: 50%; display: none;">
+                <span class="marker-text" id="markerText">B127</span>
+            </div>
+
+            <!-- 楼梯口标记框（默认隐藏） -->
+            <div class="target-marker" id="stairMarker" style="left: 62.5%; top: 87%; display: none;">
+                <span class="marker-text">⬆️ </span>
+            </div>
+
+            <!-- 当前所在位置标记（214左手边通道） -->
+            <div class="marker" style="left: 56%; top: 89%;">
+                <div class="marker-label">⬆️  </div>
+                
+            </div>
+            
+        </div>
+        
+        <!-- 位置信息 -->
+        <div class="info-card">
+            <div class="info-title">📍 当前位置：214左手边通道</div>
+            <div class="info-desc">
+                您位于 <span class="info-highlight">B栋二层</span>，<strong>214房间左手边的通道处</strong>。从这里可以：
+                <ul style="margin-top: 0.8rem; margin-left: 1.2rem; line-height: 1.8;">
+                    <li>➡️ 向东前往教室 <strong>201、205、206、207、208、211</strong></li>
+                    <li>⬅️ 向西前往216、217、218、219</li>
+                    <li>⬆️ 向北前往A,C楼</li>
+                    <li>⬇️ 向南离开B楼</li>
+                    <li>🪜 附近有楼梯上到二楼 <strong>214</strong></li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 目标房间状态显示 -->
+        <div id="roomStatus" style="margin: 1rem 0; padding: 1rem; background: #e3f2fd; border-radius: 8px; font-weight: 500;">
+            正在加载...
+        </div>
+        
+        <!-- 调试信息 -->
+        <div class="debug-info" id="debugInfo"></div>
+
+        <!-- 图例 -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot current"></span>
+                <span>您当前的位置（214左手边通道）</span>
+                
+            </div>
+            <div class="legend-item">
+                <span>🪜</span>
+                <span>楼梯/安全通道</span>
+            </div>
+            <div class="legend-item">
+                <span>🚪</span>
+                <span>出入口</span>
+            </div>
+            <div class="legend-item">
+                <span>🚻</span>
+                <span>卫生间</span>
+            </div>
+        </div>
+        
+        <div class="note">
+            ⚡ 红点标注为您当前所在位置：214左手边通道
+        </div>
+    </div>
+    
+    <!-- 跳转按钮（初始隐藏） -->
+    <button id="gotoFloorBtn" class="floor-button" style="display: none;">已到达楼梯口处，请去往X楼</button>
+
+    <script>
+        // 获取URL参数
+        function getQueryParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                room: params.get('room'),
+                targetFloor: params.get('targetFloor')
+            };
+        }
+
+        // 页面加载时检查是否有targetFloor参数（从主页面传来的更高楼层）
+        window.addEventListener('load', function() {
+            const params = getQueryParams();
+            const targetFloor = params.targetFloor;
+            const room = params.room;
+            
+            // 如果有targetFloor参数，显示跳转按钮
+            if (targetFloor) {
+                const btn = document.getElementById('gotoFloorBtn');
+                btn.style.display = 'block';
+                btn.innerHTML = `🏢 请去往${targetFloor}楼（房间${room}）`;
+                
+                // 添加点击事件
+                btn.addEventListener('click', function() {
+                    // 根据目标楼层跳转到对应页面
+                    window.location.href = `${targetFloor}楼.html?room=${encodeURIComponent(room)}`;
+                });
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取URL中的房间号参数
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetRoom = urlParams.get('room');
+            const targetFloor = urlParams.get('targetFloor');  // 获取目标楼层参数
+            
+            const targetMarker = document.getElementById('targetMarker');
+            const stairMarker = document.getElementById('stairMarker');  // 添加这一行
+            const markerText = document.getElementById('markerText');
+            const roomStatus = document.getElementById('roomStatus');
+            const debugInfo = document.getElementById('debugInfo');
+            const gotoFloorBtn = document.getElementById('gotoFloorBtn');
+            
+            // ===== 房间位置配置表（二楼房间）=====
+            const roomPositions = {
+                'B201': { left: '93%', top: '87%' },
+                'B202': { left: '87%', top: '87%' },
+                'B203': { left: '81%', top: '87%' },
+                'B204': { left: '76%', top: '87%' },
+                'B205': { left: '70%', top: '87%' },
+                'B206': { left: '65%', top: '87%' },
+                'B207': { left: '60%', top: '87%' },
+                'B208': { left: '55%', top: '87%' },
+                'B209': { left: '50%', top: '87%' },
+                'B210': { left: '45%', top: '87%' },
+                'B211': { left: '40%', top: '87%' },
+                'B212': { left: '35%', top: '87%' },
+                'B213': { left: '30%', top: '87%' },
+                'B214': { left: '58%', top: '76%' },
+                'B215': { left: '53%', top: '76%' },
+                'B216': { left: '48%', top: '76%' },
+                'B217': { left: '43%', top: '76%' },
+                'B218': { left: '38%', top: '76%' },
+                'B219': { left: '33%', top: '76%' }
+            };
+            
+            
+            // ===== 关键逻辑：判断目标楼层 =====
+            // 从房间号提取目标楼层（B214 → 2）
+            let targetFloorFromRoom = null;
+            if (targetRoom && targetRoom.match(/^B\d{3}$/)) {
+                targetFloorFromRoom = parseInt(targetRoom.charAt(1));
+            }
+            
+            // 当前楼层固定为2
+            const currentFloor = 2;
+            
+            // 情况1：有targetFloor参数（从主页传来的更高楼层）
+            if (targetFloor) {
+                // 目标楼层不是2楼，隐藏标记框，显示跳转按钮
+                targetMarker.style.display = 'none';
+                stairMarker.style.display = 'flex';  // 添加这一行：显示楼梯口标记框
+                roomStatus.innerHTML = `🔔 目标房间 ${targetRoom || ''} 在 ${targetFloor} 楼，当前在2楼`;
+                
+                // 显示跳转按钮
+                if (gotoFloorBtn) {
+                    gotoFloorBtn.style.display = 'block';
+                    gotoFloorBtn.innerHTML = `🏢 请去往${targetFloor}楼（房间${targetRoom}）`;
+                }
+                
+                debugMsg += `状态: targetFloor=${targetFloor}，非当前楼层，显示跳转按钮`;
+            }
+            // 情况2：有房间号但没有targetFloor参数
+            else if (targetRoom) {
+                // 检查房间号格式
+                if (!targetRoom.match(/^B\d{3}$/)) {
+                    targetMarker.style.display = 'none';
+                    roomStatus.innerHTML = '❌ 房间号格式错误';
+                    debugMsg += '状态: 房间号格式错误';
+                }
+                // 检查楼层是否匹配
+                else if (targetFloorFromRoom !== currentFloor) {
+                    // 目标楼层不是2楼，隐藏标记框，显示跳转按钮
+                    targetMarker.style.display = 'none';
+                    stairMarker.style.display = 'flex';  // 添加这一行：显示楼梯口标记框
+                    roomStatus.innerHTML = `🔔 目标房间 ${targetRoom} 在 ${targetFloorFromRoom} 楼，当前在2楼`;
+                    
+                    // 显示跳转按钮
+                    if (gotoFloorBtn) {
+                        gotoFloorBtn.style.display = 'block';
+                        gotoFloorBtn.innerHTML = `🏢 请去往${targetFloorFromRoom}楼（房间${targetRoom}）`;
+                        
+                        // 重新绑定点击事件
+                        gotoFloorBtn.onclick = function() {
+                            window.location.href = `${targetFloorFromRoom}楼.html?room=${encodeURIComponent(targetRoom)}`;
+                        };
+                    }
+                    
+                    debugMsg += `状态: 房间 ${targetRoom} 在 ${targetFloorFromRoom} 楼，与当前楼层(2)不符`;
+                }
+                else {
+                    // 目标楼层匹配，显示标记框
+                    targetMarker.style.display = 'flex';
+                    stairMarker.style.display = 'none';  // 添加这一行：隐藏楼梯口标记框
+                    markerText.textContent = targetRoom;
+                    
+                    if (roomPositions[targetRoom]) {
+                        const pos = roomPositions[targetRoom];
+                        targetMarker.style.left = pos.left;
+                        targetMarker.style.top = pos.top;
+                        roomStatus.innerHTML = `✅ 当前目标：<strong>${targetRoom}</strong> 在2楼`;
+                        debugMsg += `已定位: ${targetRoom} → left:${pos.left}, top:${pos.top}`;
+                    } else {
+                        targetMarker.style.left = '50%';
+                        targetMarker.style.top = '50%';
+                        roomStatus.innerHTML = `⚠️ <strong>${targetRoom}</strong> 位置未配置`;
+                        debugMsg += `未找到配置，使用默认中心位置`;
+                    }
+                }
+            }
+            else {
+                // 没有房间号参数
+                targetMarker.style.display = 'none';
+                roomStatus.innerHTML = '❌ 未收到房间号';
+                debugMsg += '状态: 无房间号参数';
+            }
+            
+            debugInfo.innerHTML = debugMsg;
+        });
+    </script>
+</body>
+</html>
